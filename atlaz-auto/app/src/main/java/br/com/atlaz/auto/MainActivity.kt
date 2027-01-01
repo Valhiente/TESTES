@@ -32,7 +32,7 @@ class MainActivity : Activity() {
         })
         status = TextView(this).apply { text = "Selecione um dispositivo já pareado." }
         readings = TextView(this).apply { text = "Nenhuma leitura realizada."; textSize = 16f }
-        button = Button(this).apply { text = "Conectar e capturar sensores"; setOnClickListener { connect() } }
+        button = Button(this).apply { text = "Conectar e capturar diagnóstico"; setOnClickListener { connect() } }
         layout.addView(status); layout.addView(button); layout.addView(readings)
         setContentView(ScrollView(this).apply { addView(layout) })
     }
@@ -93,11 +93,12 @@ class MainActivity : Activity() {
                     val snapshot = LiveObd.Session(LiveObd.Transport { value ->
                         command(value, if (value == "0100") 15000L else 5000L)
                     }).snapshot()
+                    val faults = FaultObd.capture(LiveObd.Transport { value -> command(value) })
                     val valid = snapshot.count { it.state == LiveObd.State.OK }
                     runOnUiThread {
                         if (!destroyed) {
                             status.text = "Captura OBD-II: $valid/${snapshot.size} parâmetros válidos."
-                            readings.text = "Leituras sequenciais, sem identificação individual da ECU. Motor desligado ou transientes não permitem interpretar a mistura. Não constitui diagnóstico de peça.\n\n" + snapshot.joinToString("\n") { it.display() }
+                            readings.text = "Leituras sequenciais, sem identificação individual da ECU. Motor desligado ou transientes não permitem interpretar a mistura. Não constitui diagnóstico de peça.\n\n" + snapshot.joinToString("\n") { it.display() } + "\n\n" + faults.joinToString("\n")
                         }
                     }
                 } catch (e: Exception) {
